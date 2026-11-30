@@ -6,6 +6,8 @@ This is a **demo build, not a client result**. All sample data is fictional. No 
 
 Author: **Austin Broyles**. I build AI agents and n8n automations for small businesses.
 
+Want all 4 workflows ready to import, with a setup guide? Get the [n8n AI Automation Starter Pack ($29)](https://austin-automates.github.io/n8n-starter-pack/). Need it customized? [Hire me on Fiverr](https://www.fiverr.com/veriquill).
+
 ## Files
 
 - `appointment-reminders-workflow.json` — schedule (or Test workflow) → Google Calendar → 24h / 2h SMS + email → log
