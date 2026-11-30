@@ -43,7 +43,7 @@ Then attach credentials and IDs on the nodes:
 1. **Google Calendar** OAuth2 — on the calendar node. Replace `practice-calendar@example.com` with your calendar ID, or switch the calendar field to “From list” and pick it. The account needs read access to that calendar.
 2. **Google Sheets** OAuth2 — on every Google Sheets node. Replace `REPLACE_WITH_GOOGLE_SHEET_ID` (the long ID in the sheet URL) on each of those nodes. Share the sheet with the same Google account.
 3. **Gmail** OAuth2 — on the email-send nodes. Mail will come from that account.
-4. **Twilio** — on the SMS nodes and the Twilio Trigger. Use the same From number you entered in Practice Settings. In Twilio, point inbound messages at the Twilio Trigger’s production webhook after you activate the opt-out workflow (n8n will show the URL).
+4. **Twilio** — on the SMS nodes and the Twilio Trigger. Use the same From number you entered in Practice Settings. When you activate the opt-out workflow, the Twilio Trigger registers an Event Streams sink and subscription for inbound messages in your Twilio account (it delivers a CloudEvent with the SMS under `data`; the Normalize node reads that shape as well as classic `From`/`Body` webhooks). Note: on US long codes Twilio also handles STOP itself and blocks further texts to that number, so the confirmation SMS can fail with error 21610; that node is set to continue on error, and the Opt-outs row is still written.
 
 ## Google Sheet setup
 

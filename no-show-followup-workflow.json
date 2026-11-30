@@ -632,7 +632,7 @@
           "conditions": [
             {
               "id": "3cb24773-665c-4aa6-b9b2-f4858ae98526",
-              "leftValue": "={{ $json.email }}",
+              "leftValue": "={{ $('Has Phone?').item.json.email }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -659,10 +659,10 @@
         "authentication": "oAuth2",
         "resource": "message",
         "operation": "send",
-        "sendTo": "={{ $json.email }}",
-        "subject": "={{ $json.emailSubject }}",
+        "sendTo": "={{ $('Has Phone?').item.json.email }}",
+        "subject": "={{ $('Has Phone?').item.json.emailSubject }}",
         "emailType": "html",
-        "message": "={{ $json.emailHtml }}",
+        "message": "={{ $('Has Phone?').item.json.emailHtml }}",
         "options": {
           "appendAttribution": false
         }
@@ -701,19 +701,19 @@
         "columns": {
           "mappingMode": "defineBelow",
           "value": {
-            "Event ID": "={{ $json.eventId }}",
-            "Patient Name": "={{ $json.patientName }}",
-            "Email": "={{ $json.email }}",
-            "Phone": "={{ $json.phone }}",
-            "Appointment Start": "={{ $json.start }}",
-            "Appointment End": "={{ $json.end }}",
-            "Title": "={{ $json.title }}",
-            "Status": "={{ $json.status }}",
-            "Reminder 24h Sent": "={{ $json.reminder24hSent }}",
-            "Reminder 2h Sent": "={{ $json.reminder2hSent }}",
-            "No-show Follow-up Sent": "={{ $json.noShowFollowupSent }}",
-            "Review Request Sent": "={{ $json.reviewRequestSent }}",
-            "Last Message Type": "={{ $json.lastMessageType }}"
+            "Event ID": "={{ $('Has Phone?').item.json.eventId }}",
+            "Patient Name": "={{ $('Has Phone?').item.json.patientName }}",
+            "Email": "={{ $('Has Phone?').item.json.email }}",
+            "Phone": "={{ $('Has Phone?').item.json.phone }}",
+            "Appointment Start": "={{ $('Has Phone?').item.json.start }}",
+            "Appointment End": "={{ $('Has Phone?').item.json.end }}",
+            "Title": "={{ $('Has Phone?').item.json.title }}",
+            "Status": "={{ $('Has Phone?').item.json.status }}",
+            "Reminder 24h Sent": "={{ $('Has Phone?').item.json.reminder24hSent }}",
+            "Reminder 2h Sent": "={{ $('Has Phone?').item.json.reminder2hSent }}",
+            "No-show Follow-up Sent": "={{ $('Has Phone?').item.json.noShowFollowupSent }}",
+            "Review Request Sent": "={{ $('Has Phone?').item.json.reviewRequestSent }}",
+            "Last Message Type": "={{ $('Has Phone?').item.json.lastMessageType }}"
           },
           "matchingColumns": [
             "Event ID"

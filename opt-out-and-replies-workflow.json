@@ -170,7 +170,7 @@
       "parameters": {
         "mode": "runOnceForEachItem",
         "language": "javaScript",
-        "jsCode": "// Normalize an inbound SMS (Twilio Trigger) or a POST to the opt-out webhook.\nconst raw = $input.item.json || {};\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n\nconst message = String(\n  body.Body || body.body || body.message || body.opt_out_reason || raw.Body || raw.message || ''\n).trim();\nconst phone = String(\n  body.From || body.from || body.phone || body.FromFormatted || raw.From || raw.phone || ''\n).trim();\nconst email = String(body.email || body.Email || raw.email || '').trim().toLowerCase();\n\nconst upper = message.replace(/[^\\w\\s]/g, ' ').replace(/\\s+/g, ' ').trim().toUpperCase();\nconst tokens = new Set(upper.split(' ').filter(Boolean));\nconst STOP_WORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT']);\nconst YES_WORDS = new Set(['YES', 'Y', 'CONFIRM', 'CONFIRMED', 'OK', 'OKAY']);\n\nlet intent = 'other';\nif ([...tokens].some((t) => STOP_WORDS.has(t)) || String(body.intent || '').toLowerCase() === 'opt_out') {\n  intent = 'opt_out';\n} else if ([...tokens].some((t) => YES_WORDS.has(t))) {\n  intent = 'confirm';\n}\n\nreturn {\n  json: {\n    phone,\n    email,\n    message,\n    intent,\n    source: raw.From || body.From ? 'sms' : 'webhook',\n    receivedAt: new Date().toISOString(),\n  },\n};\n"
+        "jsCode": "// Normalize an inbound SMS (Twilio Trigger) or a POST to the opt-out webhook.\nconst raw = $input.item.json || {};\n// Twilio Trigger (Event Streams) wraps the SMS in a CloudEvent: { type, data: { from, to, body, messageSid } }.\nconst isTwilioEvent = !!(raw.data && typeof raw.data === 'object' && (raw.type || raw.specversion));\nconst body = isTwilioEvent ? raw.data : (raw.body && typeof raw.body === 'object' ? raw.body : raw);\n\nconst message = String(\n  body.Body || body.body || body.message || body.opt_out_reason || raw.Body || raw.message || ''\n).trim();\nconst phone = String(\n  body.From || body.from || body.phone || body.FromFormatted || raw.From || raw.phone || ''\n).trim();\nconst email = String(body.email || body.Email || raw.email || '').trim().toLowerCase();\n\nconst upper = message.replace(/[^\\w\\s]/g, ' ').replace(/\\s+/g, ' ').trim().toUpperCase();\nconst tokens = new Set(upper.split(' ').filter(Boolean));\nconst STOP_WORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT']);\nconst YES_WORDS = new Set(['YES', 'Y', 'CONFIRM', 'CONFIRMED', 'OK', 'OKAY']);\n\nlet intent = 'other';\nif ([...tokens].some((t) => STOP_WORDS.has(t)) || String(body.intent || '').toLowerCase() === 'opt_out') {\n  intent = 'opt_out';\n} else if ([...tokens].some((t) => YES_WORDS.has(t))) {\n  intent = 'confirm';\n}\n\nreturn {\n  json: {\n    phone,\n    email,\n    message,\n    intent,\n    source: isTwilioEvent || raw.From || body.From ? 'sms' : 'webhook',\n    receivedAt: new Date().toISOString(),\n  },\n};\n"
       },
       "id": "w3-norm",
       "name": "Normalize Inbound",
@@ -510,7 +510,7 @@
           "conditions": [
             {
               "id": "255a1b72-4193-460c-b861-61dd617db210",
-              "leftValue": "={{ $json.smsBody }}",
+              "leftValue": "={{ $('Prepare Opt-out Row').item.json.smsBody }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -537,8 +537,8 @@
         "resource": "sms",
         "operation": "send",
         "from": "={{ $('Practice Settings').first().json.twilioFrom }}",
-        "to": "={{ $json.phone }}",
-        "message": "={{ $json.smsBody }}",
+        "to": "={{ $('Prepare Opt-out Row').item.json.phone }}",
+        "message": "={{ $('Prepare Opt-out Row').item.json.smsBody }}",
         "options": {}
       },
       "id": "w3-sms",
