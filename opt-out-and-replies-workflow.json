@@ -1,0 +1,967 @@
+{
+  "name": "Appointment Opt-out & Confirmations",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. Inbound SMS or webhook\nTwilio Trigger receives patient texts. A webhook (`/webhook/appointment-opt-out`) accepts `{ \"phone\" }` or `{ \"email\" }` plus optional `{ \"intent\": \"opt_out\" }` from an email unsubscribe link.\n\nSTOP, STOPALL, UNSUBSCRIBE, CANCEL, END, or QUIT = opt out. YES, Y, CONFIRM, OK = confirm the next upcoming appointment.",
+        "height": 400,
+        "width": 700,
+        "color": 7
+      },
+      "id": "w3-note-1",
+      "name": "Note 1 Inbound",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Opt out or confirm\nOpt-out: upsert the Opt-outs tab (matched on phone, or email if no phone) and send a short confirmation SMS when a number is present. Confirm: find the soonest upcoming appointment for that contact and set Status to Confirmed. Both paths are idempotent.",
+        "height": 400,
+        "width": 900,
+        "color": 5
+      },
+      "id": "w3-note-2",
+      "name": "Note 2 Actions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "w3-manual",
+      "name": "When clicking Test workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "updates": [
+          "com.twilio.messaging.inbound-message.received"
+        ]
+      },
+      "id": "w3-twilio-trig",
+      "name": "Twilio Inbound SMS",
+      "type": "n8n-nodes-base.twilioTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        580
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_TWILIO_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "appointment-opt-out",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "w3-webhook",
+      "name": "Opt-out Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        760
+      ],
+      "webhookId": "appointment-opt-out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "practiceName",
+              "value": "Your Practice Name",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "practicePhone",
+              "value": "REPLACE_WITH_PRACTICE_PHONE",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "practiceEmail",
+              "value": "front-desk@example.com",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "timezone",
+              "value": "America/Chicago",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "twilioFrom",
+              "value": "REPLACE_WITH_TWILIO_FROM_NUMBER",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "reviewUrl",
+              "value": "https://example.com/google-review-link",
+              "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "window24hHours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "s8",
+              "name": "window2hHours",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "s9",
+              "name": "windowPadHours",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "s10",
+              "name": "reviewDelayHours",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "s11",
+              "name": "noShowGraceMinutes",
+              "value": 45,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "w3-settings",
+      "name": "Practice Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        320,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Normalize an inbound SMS (Twilio Trigger) or a POST to the opt-out webhook.\nconst raw = $input.item.json || {};\nconst body = raw.body && typeof raw.body === 'object' ? raw.body : raw;\n\nconst message = String(\n  body.Body || body.body || body.message || body.opt_out_reason || raw.Body || raw.message || ''\n).trim();\nconst phone = String(\n  body.From || body.from || body.phone || body.FromFormatted || raw.From || raw.phone || ''\n).trim();\nconst email = String(body.email || body.Email || raw.email || '').trim().toLowerCase();\n\nconst upper = message.replace(/[^\\w\\s]/g, ' ').replace(/\\s+/g, ' ').trim().toUpperCase();\nconst tokens = new Set(upper.split(' ').filter(Boolean));\nconst STOP_WORDS = new Set(['STOP', 'STOPALL', 'UNSUBSCRIBE', 'CANCEL', 'END', 'QUIT']);\nconst YES_WORDS = new Set(['YES', 'Y', 'CONFIRM', 'CONFIRMED', 'OK', 'OKAY']);\n\nlet intent = 'other';\nif ([...tokens].some((t) => STOP_WORDS.has(t)) || String(body.intent || '').toLowerCase() === 'opt_out') {\n  intent = 'opt_out';\n} else if ([...tokens].some((t) => YES_WORDS.has(t))) {\n  intent = 'confirm';\n}\n\nreturn {\n  json: {\n    phone,\n    email,\n    message,\n    intent,\n    source: raw.From || body.From ? 'sms' : 'webhook',\n    receivedAt: new Date().toISOString(),\n  },\n};\n"
+      },
+      "id": "w3-norm",
+      "name": "Normalize Inbound",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        580,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "int-stop",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "opt_out",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Opt out"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "int-yes",
+                    "leftValue": "={{ $json.intent }}",
+                    "rightValue": "confirm",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Confirm"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "w3-switch",
+      "name": "What Did They Say?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        840,
+        520
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// Prepare an Opt-outs upsert plus a short confirmation SMS (SMS path only).\nconst src = $input.item.json;\nconst practiceName = $('Practice Settings').first().json.practiceName || 'the practice';\nreturn {\n  json: {\n    phone: src.phone || '',\n    email: src.email || '',\n    optedOutAt: src.receivedAt || new Date().toISOString(),\n    source: src.source || 'sms',\n    notes: src.message ? String(src.message).slice(0, 200) : 'opt-out',\n    smsBody: src.phone\n      ? `You are opted out of appointment texts from ${practiceName}. If this was a mistake, call the office and we can add you back.`\n      : '',\n  },\n};\n"
+      },
+      "id": "w3-opt-prep",
+      "name": "Prepare Opt-out Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "opt-phone",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w3-has-phone-match",
+      "name": "Opt-out Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1380,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opt-outs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "={{ $json.phone }}",
+            "Email": "={{ $json.email }}",
+            "Opted Out At": "={{ $json.optedOutAt }}",
+            "Source": "={{ $json.source }}",
+            "Notes": "={{ $json.notes }}"
+          },
+          "matchingColumns": [
+            "Phone"
+          ],
+          "schema": [
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Opted Out At",
+              "displayName": "Opted Out At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "w3-opt-phone",
+      "name": "Log Opt-out by Phone",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1640,
+        240
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opt-outs"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "={{ $json.phone }}",
+            "Email": "={{ $json.email }}",
+            "Opted Out At": "={{ $json.optedOutAt }}",
+            "Source": "={{ $json.source }}",
+            "Notes": "={{ $json.notes }}"
+          },
+          "matchingColumns": [
+            "Email"
+          ],
+          "schema": [
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Opted Out At",
+              "displayName": "Opted Out At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Source",
+              "displayName": "Source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "w3-opt-email",
+      "name": "Log Opt-out by Email",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1640,
+        480
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "255a1b72-4193-460c-b861-61dd617db210",
+              "leftValue": "={{ $json.smsBody }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w3-sms-if",
+      "name": "Send Opt-out SMS?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1900,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Practice Settings').first().json.twilioFrom }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.smsBody }}",
+        "options": {}
+      },
+      "id": "w3-sms",
+      "name": "SMS Opt-out Confirm",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        160
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_TWILIO_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Appointments"
+        },
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "w3-read-appts",
+      "name": "Get Appointments For Confirm",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1120,
+        680
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Find the soonest upcoming Scheduled/Confirmed appointment for this phone (or email) and mark it confirmed.\nconst inbound = $input.first().json;\nconst rows = $input.all().map((i) => i.json || {});\n// When this node is after a sheet read, items are sheet rows; inbound fields may only be on the first item or in the prior node.\nconst src = $('Normalize Inbound').first().json;\nfunction digits(s) { return String(s || '').replace(/\\D/g, ''); }\nfunction normEmail(s) { return String(s || '').trim().toLowerCase(); }\nconst wantPhone = digits(src.phone);\nconst wantEmail = normEmail(src.email);\nconst now = Date.now();\n\nconst matches = [];\nfor (const r of rows) {\n  const p = digits(r.Phone || r.phone);\n  const e = normEmail(r.Email || r.email);\n  if (!((wantPhone && p && p === wantPhone) || (wantEmail && e && e === wantEmail))) continue;\n  const status = String(r.Status || '').trim().toLowerCase();\n  if (['cancelled', 'canceled', 'attended', 'no-show', 'noshow', 'no show'].includes(status)) continue;\n  const start = Date.parse(r['Appointment Start'] || r.start || '');\n  matches.push({ row: r, start: Number.isFinite(start) ? start : Number.MAX_SAFE_INTEGER });\n}\nmatches.sort((a, b) => a.start - b.start);\nconst upcoming = matches.find((m) => m.start >= now) || matches[0];\nif (!upcoming) return [];\nconst r = upcoming.row;\nreturn [{\n  json: {\n    eventId: String(r['Event ID'] || ''),\n    patientName: r['Patient Name'] || '',\n    email: r.Email || src.email || '',\n    phone: r.Phone || src.phone || '',\n    start: r['Appointment Start'] || '',\n    end: r['Appointment End'] || '',\n    title: r.Title || '',\n    status: 'Confirmed',\n    reminder24hSent: r['Reminder 24h Sent'] || '',\n    reminder2hSent: r['Reminder 2h Sent'] || '',\n    noShowFollowupSent: r['No-show Follow-up Sent'] || '',\n    reviewRequestSent: r['Review Request Sent'] || '',\n    lastMessageType: 'confirm',\n    notes: `Confirmed by ${src.source} at ${src.receivedAt}`,\n  },\n}];\n"
+      },
+      "id": "w3-pick",
+      "name": "Pick Appointment To Confirm",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1380,
+        680
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Appointments"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $json.eventId }}",
+            "Patient Name": "={{ $json.patientName }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ $json.phone }}",
+            "Appointment Start": "={{ $json.start }}",
+            "Appointment End": "={{ $json.end }}",
+            "Title": "={{ $json.title }}",
+            "Status": "={{ $json.status }}",
+            "Reminder 24h Sent": "={{ $json.reminder24hSent }}",
+            "Reminder 2h Sent": "={{ $json.reminder2hSent }}",
+            "No-show Follow-up Sent": "={{ $json.noShowFollowupSent }}",
+            "Review Request Sent": "={{ $json.reviewRequestSent }}",
+            "Last Message Type": "={{ $json.lastMessageType }}",
+            "Notes": "={{ $json.notes }}"
+          },
+          "matchingColumns": [
+            "Event ID"
+          ],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Patient Name",
+              "displayName": "Patient Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment Start",
+              "displayName": "Appointment Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment End",
+              "displayName": "Appointment End",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder 24h Sent",
+              "displayName": "Reminder 24h Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder 2h Sent",
+              "displayName": "Reminder 2h Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "No-show Follow-up Sent",
+              "displayName": "No-show Follow-up Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Review Request Sent",
+              "displayName": "Review Request Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Message Type",
+              "displayName": "Last Message Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "w3-confirm",
+      "name": "Log Confirmation",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1640,
+        680
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "When clicking Test workflow": {
+      "main": [
+        [
+          {
+            "node": "Practice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Twilio Inbound SMS": {
+      "main": [
+        [
+          {
+            "node": "Practice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opt-out Webhook": {
+      "main": [
+        [
+          {
+            "node": "Practice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Practice Settings": {
+      "main": [
+        [
+          {
+            "node": "Normalize Inbound",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Inbound": {
+      "main": [
+        [
+          {
+            "node": "What Did They Say?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "What Did They Say?": {
+      "main": [
+        [
+          {
+            "node": "Prepare Opt-out Row",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Appointments For Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Opt-out Row": {
+      "main": [
+        [
+          {
+            "node": "Opt-out Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Opt-out Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "Log Opt-out by Phone",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Opt-out by Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Opt-out by Phone": {
+      "main": [
+        [
+          {
+            "node": "Send Opt-out SMS?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Opt-out SMS?": {
+      "main": [
+        [
+          {
+            "node": "SMS Opt-out Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointments For Confirm": {
+      "main": [
+        [
+          {
+            "node": "Pick Appointment To Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Appointment To Confirm": {
+      "main": [
+        [
+          {
+            "node": "Log Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

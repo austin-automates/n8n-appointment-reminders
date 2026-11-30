@@ -1,0 +1,404 @@
+{
+  "note": "All contacts are fictional. 555-0100 through 555-0199 are reserved for fiction. Do not message real patients with this file.",
+  "demo_practice": "Willow Creek Family Dental (fictional demo practice, not a client)",
+  "timezone": "America/Chicago",
+  "demo_as_of": "2026-11-30T09:00:00-06:00",
+  "demo_as_of_note": "ISO start/end times below are computed from this clock so the repo stays stable. When you test live, create events at the relative offsets instead (in_24h, in_2h, ended_1h_ago, and so on).",
+  "appointments": [
+    {
+      "event_id": "evt-demo-24h-jordan",
+      "patient_name": "Jordan Lee",
+      "email": "jordan.lee@example.com",
+      "phone": "+15550101",
+      "title": "Cleaning \u2014 Jordan Lee",
+      "status": "Scheduled",
+      "relative": "in_24h",
+      "start": "2026-12-01T09:00:00-06:00",
+      "end": "2026-12-01T09:45:00-06:00",
+      "reminder_24h_sent": "",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "24h reminder (SMS + email) if tested when start is ~24h away"
+    },
+    {
+      "event_id": "evt-demo-2h-sam",
+      "patient_name": "Sam Rivera",
+      "email": "sam.rivera@example.com",
+      "phone": "+15550102",
+      "title": "Annual exam \u2014 Sam Rivera",
+      "status": "Confirmed",
+      "relative": "in_2h",
+      "start": "2026-11-30T11:00:00-06:00",
+      "end": "2026-11-30T11:30:00-06:00",
+      "reminder_24h_sent": "2026-11-29T11:00:00-06:00",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "2h reminder (SMS + email); 24h already sent so that window is skipped"
+    },
+    {
+      "event_id": "evt-demo-24h-priya-dedupe",
+      "patient_name": "Priya Shah",
+      "email": "priya.shah@example.com",
+      "phone": "+15550104",
+      "title": "Consult \u2014 Priya Shah",
+      "status": "Scheduled",
+      "relative": "in_24h",
+      "start": "2026-12-01T09:10:00-06:00",
+      "end": "2026-12-01T09:40:00-06:00",
+      "reminder_24h_sent": "2026-11-29T08:58:00-06:00",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "skip \u2014 24h reminder already logged (dedupe)"
+    },
+    {
+      "event_id": "evt-demo-optout-chris",
+      "patient_name": "Chris Nguyen",
+      "email": "chris.nguyen@example.com",
+      "phone": "+15550103",
+      "title": "Follow-up \u2014 Chris Nguyen",
+      "status": "Scheduled",
+      "relative": "in_24h",
+      "start": "2026-12-01T08:30:00-06:00",
+      "end": "2026-12-01T09:00:00-06:00",
+      "reminder_24h_sent": "",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "skip \u2014 phone is on the Opt-outs tab"
+    },
+    {
+      "event_id": "evt-demo-email-only-jamie",
+      "patient_name": "Jamie Ortiz",
+      "email": "jamie.ortiz@example.com",
+      "phone": "",
+      "title": "New patient \u2014 Jamie Ortiz",
+      "status": "Scheduled",
+      "relative": "in_24h",
+      "start": "2026-12-01T09:20:00-06:00",
+      "end": "2026-12-01T10:00:00-06:00",
+      "reminder_24h_sent": "",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "24h email only (no phone)"
+    },
+    {
+      "event_id": "evt-demo-attended-avery",
+      "patient_name": "Avery Thompson",
+      "email": "avery.thompson@example.com",
+      "phone": "+15550105",
+      "title": "Filling \u2014 Avery Thompson",
+      "status": "Attended",
+      "relative": "ended_2h30m_ago",
+      "start": "2026-11-30T05:45:00-06:00",
+      "end": "2026-11-30T06:30:00-06:00",
+      "reminder_24h_sent": "2026-11-29T06:00:00-06:00",
+      "reminder_2h_sent": "2026-11-30T03:45:00-06:00",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "review request now (attended, delay already passed)"
+    },
+    {
+      "event_id": "evt-demo-noshow-morgan",
+      "patient_name": "Morgan Blake",
+      "email": "morgan.blake@example.com",
+      "phone": "+15550106",
+      "title": "Checkup \u2014 Morgan Blake",
+      "status": "No-show",
+      "relative": "ended_1h_ago",
+      "start": "2026-11-30T07:15:00-06:00",
+      "end": "2026-11-30T08:00:00-06:00",
+      "reminder_24h_sent": "2026-11-29T07:15:00-06:00",
+      "reminder_2h_sent": "2026-11-30T05:15:00-06:00",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "no-show rebook SMS + email"
+    },
+    {
+      "event_id": "evt-demo-cancelled-riley",
+      "patient_name": "Riley Chen",
+      "email": "riley.chen@example.com",
+      "phone": "+15550107",
+      "title": "Consult \u2014 Riley Chen",
+      "status": "Cancelled",
+      "relative": "in_2h",
+      "start": "2026-11-30T11:15:00-06:00",
+      "end": "2026-11-30T11:45:00-06:00",
+      "reminder_24h_sent": "",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "skip \u2014 cancelled"
+    },
+    {
+      "event_id": "evt-demo-out-of-window-quinn",
+      "patient_name": "Quinn Patel",
+      "email": "quinn.patel@example.com",
+      "phone": "+15550108",
+      "title": "Cleaning \u2014 Quinn Patel",
+      "status": "Scheduled",
+      "relative": "in_3d",
+      "start": "2026-12-03T10:00:00-06:00",
+      "end": "2026-12-03T10:45:00-06:00",
+      "reminder_24h_sent": "",
+      "reminder_2h_sent": "",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "skip \u2014 not in the 24h or 2h window"
+    },
+    {
+      "event_id": "evt-demo-grace-taylor",
+      "patient_name": "Taylor Kim",
+      "email": "taylor.kim@example.com",
+      "phone": "+15550109",
+      "title": "Hygiene \u2014 Taylor Kim",
+      "status": "Scheduled",
+      "relative": "ended_20m_ago",
+      "start": "2026-11-30T08:10:00-06:00",
+      "end": "2026-11-30T08:40:00-06:00",
+      "reminder_24h_sent": "2026-11-29T08:10:00-06:00",
+      "reminder_2h_sent": "2026-11-30T06:10:00-06:00",
+      "noshow_followup_sent": "",
+      "review_request_sent": "",
+      "expected_action": "skip follow-up \u2014 still in the 45-minute grace window for front desk to mark Attended"
+    }
+  ],
+  "opt_outs": [
+    {
+      "Phone": "+15550103",
+      "Email": "chris.nguyen@example.com",
+      "Opted Out At": "2026-11-20T14:12:00-06:00",
+      "Source": "sms",
+      "Notes": "STOP (fictional sample)"
+    }
+  ],
+  "google_calendar_events": [
+    {
+      "id": "evt-demo-24h-jordan",
+      "status": "confirmed",
+      "summary": "Cleaning \u2014 Jordan Lee",
+      "description": "Patient: Jordan Lee\nPhone: +15550101\nEmail: jordan.lee@example.com",
+      "start": {
+        "dateTime": "2026-12-01T09:00:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-12-01T09:45:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "jordan.lee@example.com",
+          "displayName": "Jordan Lee",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-24h-jordan"
+    },
+    {
+      "id": "evt-demo-2h-sam",
+      "status": "confirmed",
+      "summary": "Annual exam \u2014 Sam Rivera",
+      "description": "Patient: Sam Rivera\nPhone: +15550102\nEmail: sam.rivera@example.com",
+      "start": {
+        "dateTime": "2026-11-30T11:00:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-11-30T11:30:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "sam.rivera@example.com",
+          "displayName": "Sam Rivera",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-2h-sam"
+    },
+    {
+      "id": "evt-demo-24h-priya-dedupe",
+      "status": "confirmed",
+      "summary": "Consult \u2014 Priya Shah",
+      "description": "Patient: Priya Shah\nPhone: +15550104\nEmail: priya.shah@example.com",
+      "start": {
+        "dateTime": "2026-12-01T09:10:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-12-01T09:40:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "priya.shah@example.com",
+          "displayName": "Priya Shah",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-24h-priya-dedupe"
+    },
+    {
+      "id": "evt-demo-optout-chris",
+      "status": "confirmed",
+      "summary": "Follow-up \u2014 Chris Nguyen",
+      "description": "Patient: Chris Nguyen\nPhone: +15550103\nEmail: chris.nguyen@example.com",
+      "start": {
+        "dateTime": "2026-12-01T08:30:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-12-01T09:00:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "chris.nguyen@example.com",
+          "displayName": "Chris Nguyen",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-optout-chris"
+    },
+    {
+      "id": "evt-demo-email-only-jamie",
+      "status": "confirmed",
+      "summary": "New patient \u2014 Jamie Ortiz",
+      "description": "Patient: Jamie Ortiz\nPhone: \nEmail: jamie.ortiz@example.com",
+      "start": {
+        "dateTime": "2026-12-01T09:20:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-12-01T10:00:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "jamie.ortiz@example.com",
+          "displayName": "Jamie Ortiz",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-email-only-jamie"
+    },
+    {
+      "id": "evt-demo-attended-avery",
+      "status": "confirmed",
+      "summary": "Filling \u2014 Avery Thompson",
+      "description": "Patient: Avery Thompson\nPhone: +15550105\nEmail: avery.thompson@example.com",
+      "start": {
+        "dateTime": "2026-11-30T05:45:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-11-30T06:30:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "avery.thompson@example.com",
+          "displayName": "Avery Thompson",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-attended-avery"
+    },
+    {
+      "id": "evt-demo-noshow-morgan",
+      "status": "confirmed",
+      "summary": "Checkup \u2014 Morgan Blake",
+      "description": "Patient: Morgan Blake\nPhone: +15550106\nEmail: morgan.blake@example.com",
+      "start": {
+        "dateTime": "2026-11-30T07:15:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-11-30T08:00:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "morgan.blake@example.com",
+          "displayName": "Morgan Blake",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-noshow-morgan"
+    },
+    {
+      "id": "evt-demo-cancelled-riley",
+      "status": "cancelled",
+      "summary": "Consult \u2014 Riley Chen",
+      "description": "Patient: Riley Chen\nPhone: +15550107\nEmail: riley.chen@example.com",
+      "start": {
+        "dateTime": "2026-11-30T11:15:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-11-30T11:45:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "riley.chen@example.com",
+          "displayName": "Riley Chen",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-cancelled-riley"
+    },
+    {
+      "id": "evt-demo-out-of-window-quinn",
+      "status": "confirmed",
+      "summary": "Cleaning \u2014 Quinn Patel",
+      "description": "Patient: Quinn Patel\nPhone: +15550108\nEmail: quinn.patel@example.com",
+      "start": {
+        "dateTime": "2026-12-03T10:00:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-12-03T10:45:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "quinn.patel@example.com",
+          "displayName": "Quinn Patel",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-out-of-window-quinn"
+    },
+    {
+      "id": "evt-demo-grace-taylor",
+      "status": "confirmed",
+      "summary": "Hygiene \u2014 Taylor Kim",
+      "description": "Patient: Taylor Kim\nPhone: +15550109\nEmail: taylor.kim@example.com",
+      "start": {
+        "dateTime": "2026-11-30T08:10:00-06:00"
+      },
+      "end": {
+        "dateTime": "2026-11-30T08:40:00-06:00"
+      },
+      "attendees": [
+        {
+          "email": "taylor.kim@example.com",
+          "displayName": "Taylor Kim",
+          "responseStatus": "accepted"
+        }
+      ],
+      "htmlLink": "https://calendar.google.com/calendar/event?eid=evt-demo-grace-taylor"
+    }
+  ],
+  "inbound_examples": [
+    {
+      "title": "SMS STOP",
+      "From": "+15550101",
+      "Body": "STOP",
+      "expected_intent": "opt_out"
+    },
+    {
+      "title": "SMS YES",
+      "From": "+15550102",
+      "Body": "YES",
+      "expected_intent": "confirm"
+    },
+    {
+      "title": "Webhook opt-out",
+      "method": "POST",
+      "path": "/webhook/appointment-opt-out",
+      "body": {
+        "email": "jamie.ortiz@example.com",
+        "intent": "opt_out"
+      },
+      "expected_intent": "opt_out"
+    }
+  ]
+}

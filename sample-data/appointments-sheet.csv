@@ -1,0 +1,11 @@
+Event ID,Patient Name,Email,Phone,Appointment Start,Appointment End,Title,Status,Reminder 24h Sent,Reminder 2h Sent,No-show Follow-up Sent,Review Request Sent,Last Message Type,Notes
+evt-demo-24h-jordan,Jordan Lee,jordan.lee@example.com,+15550101,2026-12-01T09:00:00-06:00,2026-12-01T09:45:00-06:00,Cleaning — Jordan Lee,Scheduled,,,,,,
+evt-demo-2h-sam,Sam Rivera,sam.rivera@example.com,+15550102,2026-11-30T11:00:00-06:00,2026-11-30T11:30:00-06:00,Annual exam — Sam Rivera,Confirmed,2026-11-29T11:00:00-06:00,,,,,
+evt-demo-24h-priya-dedupe,Priya Shah,priya.shah@example.com,+15550104,2026-12-01T09:10:00-06:00,2026-12-01T09:40:00-06:00,Consult — Priya Shah,Scheduled,2026-11-29T08:58:00-06:00,,,,,
+evt-demo-optout-chris,Chris Nguyen,chris.nguyen@example.com,+15550103,2026-12-01T08:30:00-06:00,2026-12-01T09:00:00-06:00,Follow-up — Chris Nguyen,Scheduled,,,,,,
+evt-demo-email-only-jamie,Jamie Ortiz,jamie.ortiz@example.com,,2026-12-01T09:20:00-06:00,2026-12-01T10:00:00-06:00,New patient — Jamie Ortiz,Scheduled,,,,,,
+evt-demo-attended-avery,Avery Thompson,avery.thompson@example.com,+15550105,2026-11-30T05:45:00-06:00,2026-11-30T06:30:00-06:00,Filling — Avery Thompson,Attended,2026-11-29T06:00:00-06:00,2026-11-30T03:45:00-06:00,,,,
+evt-demo-noshow-morgan,Morgan Blake,morgan.blake@example.com,+15550106,2026-11-30T07:15:00-06:00,2026-11-30T08:00:00-06:00,Checkup — Morgan Blake,No-show,2026-11-29T07:15:00-06:00,2026-11-30T05:15:00-06:00,,,,
+evt-demo-cancelled-riley,Riley Chen,riley.chen@example.com,+15550107,2026-11-30T11:15:00-06:00,2026-11-30T11:45:00-06:00,Consult — Riley Chen,Cancelled,,,,,,
+evt-demo-out-of-window-quinn,Quinn Patel,quinn.patel@example.com,+15550108,2026-12-03T10:00:00-06:00,2026-12-03T10:45:00-06:00,Cleaning — Quinn Patel,Scheduled,,,,,,
+evt-demo-grace-taylor,Taylor Kim,taylor.kim@example.com,+15550109,2026-11-30T08:10:00-06:00,2026-11-30T08:40:00-06:00,Hygiene — Taylor Kim,Scheduled,2026-11-29T08:10:00-06:00,2026-11-30T06:10:00-06:00,,,,

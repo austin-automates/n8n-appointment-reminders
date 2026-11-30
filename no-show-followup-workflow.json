@@ -1,0 +1,1166 @@
+{
+  "name": "No-show Follow-up & Review Request",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 1. After the appointment\nRuns every 15 minutes (or Test workflow). Looks at events that ended in the last 8 hours and the Appointments attendance sheet. Front desk marks Status as Attended, No-show, or Cancelled.",
+        "height": 360,
+        "width": 620,
+        "color": 7
+      },
+      "id": "w2-note-1",
+      "name": "Note 1 After the visit",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -80,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Route the follow-up\n**Attended:** review request 2 hours after the end (waits if needed, then re-checks opt-out and 'already sent').\n**No-show**, or still Scheduled/Confirmed 45+ minutes after the end: a friendly rebook message. Opted-out and cancelled contacts are skipped.",
+        "height": 360,
+        "width": 560,
+        "color": 6
+      },
+      "id": "w2-note-2",
+      "name": "Note 2 Decide path",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -80
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. SMS + email + log\nSame send path as the reminder workflow. After a Wait, the log row is re-read so a late opt-out or a duplicate run cannot send a second review request.",
+        "height": 360,
+        "width": 800,
+        "color": 5
+      },
+      "id": "w2-note-3",
+      "name": "Note 3 Send & log",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2320,
+        -80
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "w2-manual",
+      "name": "When clicking Test workflow",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "w2-schedule",
+      "name": "Every 15 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        500
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "practiceName",
+              "value": "Your Practice Name",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "practicePhone",
+              "value": "REPLACE_WITH_PRACTICE_PHONE",
+              "type": "string"
+            },
+            {
+              "id": "s3",
+              "name": "practiceEmail",
+              "value": "front-desk@example.com",
+              "type": "string"
+            },
+            {
+              "id": "s4",
+              "name": "timezone",
+              "value": "America/Chicago",
+              "type": "string"
+            },
+            {
+              "id": "s5",
+              "name": "twilioFrom",
+              "value": "REPLACE_WITH_TWILIO_FROM_NUMBER",
+              "type": "string"
+            },
+            {
+              "id": "s6",
+              "name": "reviewUrl",
+              "value": "https://example.com/google-review-link",
+              "type": "string"
+            },
+            {
+              "id": "s7",
+              "name": "window24hHours",
+              "value": 24,
+              "type": "number"
+            },
+            {
+              "id": "s8",
+              "name": "window2hHours",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "s9",
+              "name": "windowPadHours",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "s10",
+              "name": "reviewDelayHours",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "s11",
+              "name": "noShowGraceMinutes",
+              "value": 45,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {},
+        "includeOtherFields": true
+      },
+      "id": "w2-settings",
+      "name": "Practice Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        280,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "practice-calendar@example.com"
+        },
+        "returnAll": true,
+        "timeMin": "={{ $now.minus({ hours: 8 }) }}",
+        "timeMax": "={{ $now.plus({ minutes: 15 }) }}",
+        "options": {
+          "recurringEventHandling": "expand",
+          "fields": "items(id,status,summary,description,start,end,attendees,htmlLink,organizer,iCalUID)",
+          "orderBy": "startTime",
+          "showDeleted": false
+        }
+      },
+      "id": "w2-cal",
+      "name": "Get Recent Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        200
+      ],
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_CALENDAR_CREDENTIAL_ID",
+          "name": "Google Calendar account"
+        }
+      },
+      "alwaysOutputData": true,
+      "notes": "Replace practice-calendar@example.com with your calendar ID (often the calendar email, or 'primary' chosen from the list)."
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Appointments"
+        },
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "w2-log",
+      "name": "Get Appointments Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        400
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Opt-outs"
+        },
+        "combineFilters": "AND",
+        "options": {}
+      },
+      "id": "w2-opt",
+      "name": "Get Opt-outs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        640,
+        600
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turn Google Calendar events into a consistent shape and flag 24h / 2h reminder windows.\n// Expected event description lines (optional, case-insensitive):\n//   Patient: Jordan Lee\n//   Phone: +1-555-0101\n//   Email: jordan.lee@example.com\n// Attendee emails are used when Email is not in the description.\nconst settings = $('Practice Settings').first().json;\nconst now = Date.now();\nconst HOUR = 36e5;\nconst window24hHours = Number(settings.window24hHours ?? 24);\nconst window2hHours = Number(settings.window2hHours ?? 2);\nconst windowPadHours = Number(settings.windowPadHours ?? 1); // \u00b11 hour so a 15-min poll does not miss\n\nfunction firstLineValue(text, labels) {\n  const lines = String(text || '').split(/\\r?\\n/);\n  for (const line of lines) {\n    for (const label of labels) {\n      const m = line.match(new RegExp(`^\\\\s*${label}\\\\s*[:\\\\-]\\\\s*(.+)\\\\s*$`, 'i'));\n      if (m) return m[1].trim();\n    }\n  }\n  return '';\n}\n\nfunction fromAttendees(ev) {\n  const list = Array.isArray(ev.attendees) ? ev.attendees : [];\n  const guest = list.find((a) => a && a.email && !a.organizer && a.responseStatus !== 'declined')\n    || list.find((a) => a && a.email);\n  return {\n    email: guest?.email ? String(guest.email).trim().toLowerCase() : '',\n    name: guest?.displayName ? String(guest.displayName).trim() : '',\n  };\n}\n\nfunction eventTime(obj) {\n  if (!obj) return '';\n  if (typeof obj === 'string') return obj;\n  return obj.dateTime || obj.date || '';\n}\n\nfunction hoursUntil(iso) {\n  const t = Date.parse(iso);\n  if (!Number.isFinite(t)) return null;\n  return (t - now) / HOUR;\n}\n\nfunction inWindow(hoursAway, center) {\n  if (hoursAway === null) return false;\n  return hoursAway >= (center - windowPadHours) && hoursAway < (center + windowPadHours);\n}\n\nfunction titleName(summary) {\n  const s = String(summary || '').trim();\n  if (!s) return '';\n  const parts = s.split(/\\s+[\u2014\u2013\\-|]\\s+/);\n  if (parts.length >= 2) {\n    // Prefer the side that looks like a person name (2+ words, no digits).\n    const candidates = [parts[parts.length - 1], parts[0]];\n    const named = candidates.find((p) => /^[A-Za-z][A-Za-z.'\u2019\\-]+(?:\\s+[A-Za-z][A-Za-z.'\u2019\\-]+)+$/.test(p.trim()));\n    return (named || parts[parts.length - 1]).trim();\n  }\n  return '';\n}\n\nconst out = [];\nfor (const item of $input.all()) {\n  const ev = item.json || {};\n  const eventId = ev.id || ev.iCalUID || ev.eventId;\n  if (!eventId) continue;\n\n  const status = String(ev.status || 'confirmed').toLowerCase();\n  const start = eventTime(ev.start);\n  const end = eventTime(ev.end) || start;\n  const desc = ev.description || ev.desc || '';\n  const att = fromAttendees(ev);\n  const patientName = firstLineValue(desc, ['Patient', 'Client', 'Name', 'Owner']) || att.name || titleName(ev.summary);\n  const phone = firstLineValue(desc, ['Phone', 'Mobile', 'Cell', 'Tel', 'Telephone']);\n  const evEmail = (firstLineValue(desc, ['Email', 'E-mail']) || att.email).toLowerCase();\n  const away = hoursUntil(start);\n  const reminderType = inWindow(away, window2hHours)\n    ? 'reminder_2h'\n    : inWindow(away, window24hHours)\n      ? 'reminder_24h'\n      : '';\n\n  out.push({\n    json: {\n      eventId: String(eventId),\n      title: String(ev.summary || '').trim(),\n      patientName,\n      firstName: String(patientName || '').trim().split(/\\s+/)[0] || 'there',\n      phone,\n      email: evEmail,\n      start,\n      end,\n      status,\n      cancelled: status === 'cancelled',\n      hoursUntil: away === null ? null : Math.round(away * 100) / 100,\n      reminderType,\n      htmlLink: ev.htmlLink || ev.html_link || '',\n    },\n  });\n}\n\n// Always return at least one item so the merge branch does not stall.\nif (out.length === 0) return [{ json: { eventId: '', skip: true } }];\nreturn out;\n"
+      },
+      "id": "w2-norm",
+      "name": "Normalize Calendar Events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        200
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Collapse rows into a single item so the Merge node always receives one item per branch.\nconst rows = $input.all()\n  .map((i) => i.json || {})\n  .filter((r) => r && !r.skip && r['eventId']);\nreturn [{ json: { kind: 'events', events: rows } }];\n"
+      },
+      "id": "w2-c-ev",
+      "name": "Compact Events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        200
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Collapse rows into a single item so the Merge node always receives one item per branch.\nconst rows = $input.all()\n  .map((i) => i.json || {})\n  .filter((r) => r && !r.skip && r['Event ID']);\nreturn [{ json: { kind: 'logs', logs: rows } }];\n"
+      },
+      "id": "w2-c-log",
+      "name": "Compact Log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        400
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Collapse opt-out rows into a single item. Keep rows with a phone or an email.\nconst rows = $input.all()\n  .map((i) => i.json || {})\n  .filter((r) => r && (r.Phone || r.phone || r.Email || r.email));\nreturn [{ json: { kind: 'optOuts', optOuts: rows } }];\n"
+      },
+      "id": "w2-c-opt",
+      "name": "Compact Opt-outs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1160,
+        600
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "w2-merge",
+      "name": "Merge Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1420,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// After an appointment ends: send a no-show rebook message, or a delayed review request.\n// Front desk should mark Status as Attended, No-show, or Cancelled on the Appointments sheet.\n// If Status is still Scheduled/Confirmed 45+ minutes after the end time, treat it as a no-show.\nconst settings = $('Practice Settings').first().json;\nconst practiceName = settings.practiceName || 'the practice';\nconst practicePhone = settings.practicePhone || 'the office';\nconst reviewUrl = settings.reviewUrl || 'https://example.com/google-review-link';\nconst tz = settings.timezone || 'America/Chicago';\nconst reviewDelayHours = Number(settings.reviewDelayHours ?? 2);\nconst noShowGraceMinutes = Number(settings.noShowGraceMinutes ?? 45);\n\nconst now = Date.now();\nconst HOUR = 36e5;\n\nconst bundled = $input.all().map((i) => i.json || {});\nconst events = (bundled.find((x) => x.kind === 'events') || {}).events || [];\nconst logs = (bundled.find((x) => x.kind === 'logs') || {}).logs || [];\nconst optOuts = (bundled.find((x) => x.kind === 'optOuts') || {}).optOuts || [];\n\nfunction digits(s) { return String(s || '').replace(/\\D/g, ''); }\nfunction normEmail(s) { return String(s || '').trim().toLowerCase(); }\nfunction filled(v) {\n  const s = String(v ?? '').trim().toLowerCase();\n  return s !== '' && s !== 'no' && s !== 'false' && s !== 'n' && s !== '0';\n}\nfunction parseTime(iso) {\n  const t = Date.parse(iso);\n  return Number.isFinite(t) ? t : null;\n}\nfunction formatWhen(iso) {\n  const t = parseTime(iso);\n  if (t === null) return 'your appointment';\n  return new Date(t).toLocaleString('en-US', {\n    timeZone: tz,\n    weekday: 'short',\n    month: 'short',\n    day: 'numeric',\n    hour: 'numeric',\n    minute: '2-digit',\n  });\n}\nfunction isOptedOut(phone, mail) {\n  const p = digits(phone);\n  const m = normEmail(mail);\n  return optOuts.some((o) => {\n    const op = digits(o.Phone || o.phone);\n    const oe = normEmail(o.Email || o.email);\n    return (p && op && p === op) || (m && oe && m === oe);\n  });\n}\nfunction normStatus(s) {\n  const v = String(s || '').trim().toLowerCase();\n  if (['attended', 'checked in', 'checked-in', 'complete', 'completed', 'show', 'arrived'].includes(v)) return 'Attended';\n  if (['no-show', 'noshow', 'no show', 'missed', 'did not attend', 'dna'].includes(v)) return 'No-show';\n  if (['cancelled', 'canceled', 'cancelled by patient'].includes(v)) return 'Cancelled';\n  if (['confirmed', 'yes', 'confirmed by sms'].includes(v)) return 'Confirmed';\n  if (!v || v === 'scheduled' || v === 'confirmed') {\n    // \"confirmed\" as a booking state stays Confirmed; empty becomes Scheduled.\n  }\n  if (!v) return 'Scheduled';\n  if (v === 'scheduled') return 'Scheduled';\n  if (v === 'confirmed') return 'Confirmed';\n  return String(s).trim();\n}\n\n// Index log rows and calendar events by Event ID, preferring sheet contact + status.\nconst byId = new Map();\nfor (const ev of events) {\n  if (!ev || !ev.eventId) continue;\n  byId.set(String(ev.eventId), {\n    eventId: String(ev.eventId),\n    patientName: ev.patientName || '',\n    firstName: ev.firstName || 'there',\n    phone: ev.phone || '',\n    email: ev.email || '',\n    start: ev.start || '',\n    end: ev.end || ev.start || '',\n    title: ev.title || '',\n    calendarCancelled: Boolean(ev.cancelled),\n    status: ev.cancelled ? 'Cancelled' : 'Scheduled',\n  });\n}\nfor (const row of logs) {\n  const id = String(row['Event ID'] || row.eventId || '').trim();\n  if (!id) continue;\n  const prev = byId.get(id) || { eventId: id };\n  const status = normStatus(row.Status || row.status || prev.status);\n  byId.set(id, {\n    ...prev,\n    eventId: id,\n    patientName: row['Patient Name'] || row.patientName || prev.patientName || '',\n    firstName: String(row['Patient Name'] || row.patientName || prev.patientName || '').trim().split(/\\s+/)[0] || prev.firstName || 'there',\n    phone: row.Phone || row.phone || prev.phone || '',\n    email: normEmail(row.Email || row.email || prev.email),\n    start: row['Appointment Start'] || row.start || prev.start || '',\n    end: row['Appointment End'] || row.end || prev.end || '',\n    title: row.Title || row.title || prev.title || '',\n    status,\n    calendarCancelled: prev.calendarCancelled || status === 'Cancelled',\n    reminder24hSent: row['Reminder 24h Sent'] || '',\n    reminder2hSent: row['Reminder 2h Sent'] || '',\n    noShowFollowupSent: row['No-show Follow-up Sent'] || '',\n    reviewRequestSent: row['Review Request Sent'] || '',\n  });\n}\n\nfunction smsNoShow(ev) {\n  return `Hi ${ev.firstName}, we missed you at ${practiceName} today (${formatWhen(ev.start)}). We would love to get you rescheduled \u2014 call ${practicePhone} or reply to this message and we will help find a time. Reply STOP to opt out.`;\n}\nfunction emailNoShow(ev) {\n  return {\n    subject: `We missed you at ${practiceName} \u2014 let's find another time`,\n    html: `<p>Hi ${ev.firstName},</p>\n<p>We missed you at your <strong>${practiceName}</strong> appointment on <strong>${formatWhen(ev.start)}</strong>. These things happen, and we would be glad to get you back on the calendar.</p>\n<p>Call us at ${practicePhone} or reply to this email and we will help find a time that works.</p>\n<p style=\"color:#555;font-size:13px;\">If you no longer want appointment messages, reply STOP to our text or call the practice and we will take you off the list.</p>`,\n  };\n}\nfunction smsReview(ev) {\n  return `Hi ${ev.firstName}, thanks for visiting ${practiceName} today. If you have a moment, we would appreciate a quick review: ${reviewUrl} Reply STOP to opt out.`;\n}\nfunction emailReview(ev) {\n  return {\n    subject: `Thank you for visiting ${practiceName}`,\n    html: `<p>Hi ${ev.firstName},</p>\n<p>Thank you for visiting <strong>${practiceName}</strong> today. If you have a moment, we would really appreciate a short review \u2014 it helps other families find the practice:</p>\n<p><a href=\"${reviewUrl}\">${reviewUrl}</a></p>\n<p style=\"color:#555;font-size:13px;\">If you no longer want appointment messages, reply STOP to our text or call the practice and we will take you off the list.</p>`,\n  };\n}\n\nconst seen = new Set();\nconst out = [];\nfor (const ev of byId.values()) {\n  if (ev.calendarCancelled || ev.status === 'Cancelled') continue;\n  if (!ev.phone && !ev.email) continue;\n  if (isOptedOut(ev.phone, ev.email)) continue;\n  const endMs = parseTime(ev.end || ev.start);\n  if (endMs === null || endMs > now) continue; // not over yet\n\n  let action = '';\n  let nextStatus = ev.status;\n  const reviewAt = endMs + reviewDelayHours * HOUR;\n\n  if (ev.status === 'Attended') {\n    if (filled(ev.reviewRequestSent)) continue;\n    action = now >= reviewAt ? 'review_now' : 'review_wait';\n  } else if (ev.status === 'No-show' || ev.status === 'Scheduled' || ev.status === 'Confirmed') {\n    const graceMs = noShowGraceMinutes * 60 * 1000;\n    if (ev.status !== 'No-show' && now < endMs + graceMs) continue; // give the front desk time to mark Attended\n    if (filled(ev.noShowFollowupSent)) continue;\n    action = 'noshow_now';\n    nextStatus = 'No-show';\n  } else {\n    continue;\n  }\n\n  const key = `${ev.eventId}::${action}`;\n  if (seen.has(key)) continue;\n  seen.add(key);\n\n  const mail = action === 'noshow_now' ? emailNoShow(ev) : emailReview(ev);\n  const isoNow = new Date().toISOString();\n  out.push({\n    json: {\n      eventId: ev.eventId,\n      patientName: ev.patientName,\n      firstName: ev.firstName,\n      phone: ev.phone,\n      email: ev.email,\n      start: ev.start,\n      end: ev.end,\n      title: ev.title,\n      status: nextStatus,\n      action,\n      reminderType: action === 'noshow_now' ? 'noshow_rebook' : 'review_request',\n      lastMessageType: action === 'noshow_now' ? 'noshow_rebook' : 'review_request',\n      reviewSendAt: new Date(reviewAt).toISOString(),\n      smsBody: action === 'noshow_now' ? smsNoShow(ev) : smsReview(ev),\n      emailSubject: mail.subject,\n      emailHtml: mail.html,\n      reminder24hSent: ev.reminder24hSent || '',\n      reminder2hSent: ev.reminder2hSent || '',\n      noShowFollowupSent: action === 'noshow_now' ? isoNow : (ev.noShowFollowupSent || ''),\n      reviewRequestSent: action.startsWith('review_') && action === 'review_now' ? isoNow : (ev.reviewRequestSent || ''),\n    },\n  });\n}\n\nif (out.length === 0) return [];\nreturn out;\n"
+      },
+      "id": "w2-decide",
+      "name": "Decide Follow-ups",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "rules",
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sw-ns",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "noshow_now",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "No-show now"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sw-rn",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "review_now",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Review now"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "sw-rw",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "review_wait",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Review after delay"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "none"
+        }
+      },
+      "id": "w2-switch",
+      "name": "Which Follow-up?",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        1940,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "resume": "specificTime",
+        "dateTime": "={{ $json.reviewSendAt }}"
+      },
+      "id": "w2-wait",
+      "name": "Wait Until Review Time",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        2200,
+        620
+      ],
+      "webhookId": "appointment-review-wait"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Appointments"
+        },
+        "combineFilters": "AND",
+        "options": {
+          "returnFirstMatch": true
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Event ID",
+              "lookupValue": "={{ $json.eventId }}"
+            }
+          ]
+        }
+      },
+      "id": "w2-reread",
+      "name": "Re-read Appointment Row",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2460,
+        620
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "language": "javaScript",
+        "jsCode": "// After the review delay, confirm we should still send: still Attended, not opted out, not already sent.\nconst settings = $('Practice Settings').first().json;\nconst practiceName = settings.practiceName || 'the practice';\nconst reviewUrl = settings.reviewUrl || 'https://example.com/google-review-link';\n\nconst prior = $('Wait Until Review Time').item.json;\nconst row = $input.item.json || {};\nlet optOuts = [];\ntry {\n  optOuts = $('Compact Opt-outs').first().json.optOuts || [];\n} catch (e) {\n  optOuts = [];\n}\n\nfunction digits(s) { return String(s || '').replace(/\\D/g, ''); }\nfunction normEmail(s) { return String(s || '').trim().toLowerCase(); }\nfunction filled(v) {\n  const s = String(v ?? '').trim().toLowerCase();\n  return s !== '' && s !== 'no' && s !== 'false' && s !== 'n' && s !== '0';\n}\nfunction isOptedOut(phone, mail) {\n  const p = digits(phone);\n  const m = normEmail(mail);\n  return optOuts.some((o) => {\n    const op = digits(o.Phone || o.phone);\n    const oe = normEmail(o.Email || o.email);\n    return (p && op && p === op) || (m && oe && m === oe);\n  });\n}\n\nconst eventId = String(row['Event ID'] || row.eventId || prior.eventId || '').trim();\nconst phone = row.Phone || row.phone || prior.phone || '';\nconst email = normEmail(row.Email || row.email || prior.email);\nconst patientName = row['Patient Name'] || row.patientName || prior.patientName || '';\nconst firstName = String(patientName || prior.firstName || 'there').trim().split(/\\s+/)[0] || 'there';\nconst status = String(row.Status || row.status || prior.status || '').trim();\nconst already = filled(row['Review Request Sent'] || prior.reviewRequestSent);\nconst attended = ['attended', 'checked in', 'checked-in', 'complete', 'completed', 'show', 'arrived'].includes(status.toLowerCase());\nconst opted = isOptedOut(phone, email);\nconst stillSend = Boolean(eventId) && attended && !already && !opted && Boolean(phone || email);\n\nconst smsBody = prior.smsBody || `Hi ${firstName}, thanks for visiting ${practiceName} today. If you have a moment, we would appreciate a quick review: ${reviewUrl} Reply STOP to opt out.`;\nconst emailSubject = prior.emailSubject || `Thank you for visiting ${practiceName}`;\nconst emailHtml = prior.emailHtml || `<p>Hi ${firstName},</p><p>Thank you for visiting <strong>${practiceName}</strong> today. If you have a moment, we would really appreciate a short review:</p><p><a href=\"${reviewUrl}\">${reviewUrl}</a></p>`;\n\nreturn {\n  json: {\n    eventId,\n    patientName,\n    firstName,\n    phone,\n    email,\n    start: row['Appointment Start'] || prior.start,\n    end: row['Appointment End'] || prior.end,\n    title: row.Title || prior.title,\n    status: status || 'Attended',\n    action: 'review_now',\n    reminderType: 'review_request',\n    lastMessageType: 'review_request',\n    smsBody,\n    emailSubject,\n    emailHtml,\n    stillSend,\n    reminder24hSent: row['Reminder 24h Sent'] || prior.reminder24hSent || '',\n    reminder2hSent: row['Reminder 2h Sent'] || prior.reminder2hSent || '',\n    noShowFollowupSent: row['No-show Follow-up Sent'] || prior.noShowFollowupSent || '',\n    reviewRequestSent: new Date().toISOString(),\n    skipReason: stillSend ? '' : (!attended ? 'not_attended' : already ? 'already_sent' : opted ? 'opted_out' : 'no_contact'),\n  },\n};\n"
+      },
+      "id": "w2-recheck",
+      "name": "Re-check Before Review",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2720,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "still-send",
+              "leftValue": "={{ $json.stillSend }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w2-still",
+      "name": "Still Send Review?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2980,
+        620
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f70d96ff-cd7a-4f9c-a3c7-9ff001781b0f",
+              "leftValue": "={{ $json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w2-has-phone",
+      "name": "Has Phone?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "sms",
+        "operation": "send",
+        "from": "={{ $('Practice Settings').first().json.twilioFrom }}",
+        "to": "={{ $json.phone }}",
+        "message": "={{ $json.smsBody }}",
+        "options": {}
+      },
+      "id": "w2-sms",
+      "name": "SMS Follow-up",
+      "type": "n8n-nodes-base.twilio",
+      "typeVersion": 1,
+      "position": [
+        2460,
+        160
+      ],
+      "credentials": {
+        "twilioApi": {
+          "id": "REPLACE_WITH_TWILIO_CREDENTIAL_ID",
+          "name": "Twilio account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "3cb24773-665c-4aa6-b9b2-f4858ae98526",
+              "leftValue": "={{ $json.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "w2-has-email",
+      "name": "Has Email?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2720,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "={{ $json.email }}",
+        "subject": "={{ $json.emailSubject }}",
+        "emailType": "html",
+        "message": "={{ $json.emailHtml }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "w2-email",
+      "name": "Email Follow-up",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2980,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "REPLACE_WITH_GOOGLE_SHEET_ID"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Appointments"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Event ID": "={{ $json.eventId }}",
+            "Patient Name": "={{ $json.patientName }}",
+            "Email": "={{ $json.email }}",
+            "Phone": "={{ $json.phone }}",
+            "Appointment Start": "={{ $json.start }}",
+            "Appointment End": "={{ $json.end }}",
+            "Title": "={{ $json.title }}",
+            "Status": "={{ $json.status }}",
+            "Reminder 24h Sent": "={{ $json.reminder24hSent }}",
+            "Reminder 2h Sent": "={{ $json.reminder2hSent }}",
+            "No-show Follow-up Sent": "={{ $json.noShowFollowupSent }}",
+            "Review Request Sent": "={{ $json.reviewRequestSent }}",
+            "Last Message Type": "={{ $json.lastMessageType }}"
+          },
+          "matchingColumns": [
+            "Event ID"
+          ],
+          "schema": [
+            {
+              "id": "Event ID",
+              "displayName": "Event ID",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Patient Name",
+              "displayName": "Patient Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment Start",
+              "displayName": "Appointment Start",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Appointment End",
+              "displayName": "Appointment End",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Title",
+              "displayName": "Title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder 24h Sent",
+              "displayName": "Reminder 24h Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reminder 2h Sent",
+              "displayName": "Reminder 2h Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "No-show Follow-up Sent",
+              "displayName": "No-show Follow-up Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Review Request Sent",
+              "displayName": "Review Request Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Last Message Type",
+              "displayName": "Last Message Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "w2-upsert",
+      "name": "Log Follow-up",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        3240,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "When clicking Test workflow": {
+      "main": [
+        [
+          {
+            "node": "Practice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 15 minutes": {
+      "main": [
+        [
+          {
+            "node": "Practice Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Practice Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Recent Events",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Appointments Log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Opt-outs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Recent Events": {
+      "main": [
+        [
+          {
+            "node": "Normalize Calendar Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Calendar Events": {
+      "main": [
+        [
+          {
+            "node": "Compact Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Appointments Log": {
+      "main": [
+        [
+          {
+            "node": "Compact Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Opt-outs": {
+      "main": [
+        [
+          {
+            "node": "Compact Opt-outs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compact Events": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compact Log": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Compact Opt-outs": {
+      "main": [
+        [
+          {
+            "node": "Merge Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Merge Sources": {
+      "main": [
+        [
+          {
+            "node": "Decide Follow-ups",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide Follow-ups": {
+      "main": [
+        [
+          {
+            "node": "Which Follow-up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Which Follow-up?": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait Until Review Time",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait Until Review Time": {
+      "main": [
+        [
+          {
+            "node": "Re-read Appointment Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-read Appointment Row": {
+      "main": [
+        [
+          {
+            "node": "Re-check Before Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Re-check Before Review": {
+      "main": [
+        [
+          {
+            "node": "Still Send Review?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Still Send Review?": {
+      "main": [
+        [
+          {
+            "node": "Has Phone?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Phone?": {
+      "main": [
+        [
+          {
+            "node": "SMS Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SMS Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Has Email?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Email?": {
+      "main": [
+        [
+          {
+            "node": "Email Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Log Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  },
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
